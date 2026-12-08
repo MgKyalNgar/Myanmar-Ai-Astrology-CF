@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supabase စမ်းသပ်ခြင်း (Test Only)</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  button { padding: 10px 20px; font-size: 1rem; cursor: pointer; }
+  pre { background: #f0f0f0; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+  .note { color: #666; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<h1>🔌 Supabase စမ်းသပ်ခြင်း</h1>
+<p>Cloudflare Worker (JS, native fetch) ကနေ Supabase ကို ဆက်သွယ်လို့ ရလား စမ်းတဲ့ Test Page ပါ။ ပြတာ အရေအတွက်ပဲ — နာမည်/email တွေ မပါဘူး။</p>
+<p class="note">User total 0 ဖြစ်တာ ပုံမှန် (RLS က anon ကို ပိတ်ထားလို့) — အရေးကြီးတာက HTTP 200 ရလား ဆိုတာပဲ။</p>
+<button id="testBtn" onclick="runTest()">စမ်းမယ်</button>
+<pre id="result">ခလုတ်နှိပ်ပြီး စမ်းပါ။</pre>
+<script>
+async function runTest() {
+  const btn = document.getElementById('testBtn');
+  const out = document.getElementById('result');
+  btn.disabled = true;
+  out.textContent = 'စမ်းနေပါသည်...';
+  try {
+    const res = await fetch('/api/test-supabase');
+    const data = await res.json();
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    out.textContent = 'Error: ' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

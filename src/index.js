@@ -36,11 +36,56 @@ async function callModel(model, key, prompt) {
   }
 }
 
+// TEST ONLY (8 Dec 2026) — Cloudflare Worker ကနေ Supabase ကို ဆက်သွယ်လို့ ရလား စမ်းခြင်း။
+// StarFish Python Worker (httpx) က Supabase ကို မရောက်လို့, ဒီ JS Worker (native fetch)
+// နဲ့ စမ်းတာ။ ပြန်တာ အရေအတွက်ပဲ — နာမည်/email တွေ မပါဘူး။
+const SUPABASE_URL = 'https://vyzujedlllcuqroovorz.supabase.co';
+// Publishable (anon) key — StarFish frontend (public/js/config.js) မှာပါ ပြီးသား public တန်ဖိုး။
+const SUPABASE_ANON_KEY = 'sb_publishable_QhFrVak9nHFHjvPNRYkgUw_XMSSbyl4';
+
+async function testSupabaseTable(table) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  const started = Date.now();
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/${table}?select=id&limit=1`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+          Prefer: 'count=exact',
+        },
+        signal: ctrl.signal,
+      }
+    );
+    const text = await res.text();
+    let rows = null;
+    try { const arr = JSON.parse(text); rows = Array.isArray(arr) ? arr.length : null; } catch {}
+    let total = null;
+    const range = res.headers.get('content-range') || '';
+    const m = range.match(/\/(\d+)$/);
+    if (m) total = parseInt(m[1], 10);
+    return { table, ok: res.ok, http_status: res.status, rows_returned: rows, total, ms: Date.now() - started };
+  } catch (e) {
+    return { table, ok: false, http_status: null, error: String((e && e.message) || e), ms: Date.now() - started };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/health') return json({ status: 'ok' });
+
+    // TEST ONLY (8 Dec 2026) — Worker → Supabase ဆက်သွယ်မှု စမ်းခြင်း။
+    if (url.pathname === '/api/test-supabase') {
+      const tarot = await testSupabaseTable('TarotCard');
+      const users = await testSupabaseTable('User');
+      return json({ status: (tarot.ok && users.ok) ? 'ok' : 'failed', tarot, users });
+    }
 
     if (url.pathname === '/api/reading' && request.method === 'POST') {
       const key = env.GEMINI_API_KEY;
