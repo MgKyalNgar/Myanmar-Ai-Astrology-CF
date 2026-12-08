@@ -39,21 +39,23 @@ async function callModel(model, key, prompt) {
 // TEST ONLY (8 Dec 2026) — Cloudflare Worker ကနေ Supabase ကို ဆက်သွယ်လို့ ရလား စမ်းခြင်း။
 // StarFish Python Worker (httpx) က Supabase ကို မရောက်လို့, ဒီ JS Worker (native fetch)
 // နဲ့ စမ်းတာ။ ပြန်တာ အရေအတွက်ပဲ — နာမည်/email တွေ မပါဘူး။
-const SUPABASE_URL = 'https://vyzujedlllcuqroovorz.supabase.co';
-// Publishable (anon) key — StarFish frontend (public/js/config.js) မှာပါ ပြီးသား public တန်ဖိုး။
-const SUPABASE_ANON_KEY = 'sb_publishable_QhFrVak9nHFHjvPNRYkgUw_XMSSbyl4';
-
-async function testSupabaseTable(table) {
+async function testSupabaseTable(table, env) {
+  // Secrets: SUPABASE_URL + SUPABASE_ANON_KEY (dashboard > Worker > Settings > Variables)
+  const url = env.SUPABASE_URL;
+  const key = env.SUPABASE_ANON_KEY;
+  if (!url || !key) {
+    return { table, ok: false, http_status: null, error: 'SUPABASE_URL / SUPABASE_ANON_KEY secret မရှိသေးပါ' };
+  }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   const started = Date.now();
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/${table}?select=id&limit=1`,
+      `${url}/rest/v1/${table}?select=id&limit=1`,
       {
         headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+          apikey: key,
+          Authorization: 'Bearer ' + key,
           Prefer: 'count=exact',
         },
         signal: ctrl.signal,
@@ -82,8 +84,8 @@ export default {
 
     // TEST ONLY (8 Dec 2026) — Worker → Supabase ဆက်သွယ်မှု စမ်းခြင်း။
     if (url.pathname === '/api/test-supabase') {
-      const tarot = await testSupabaseTable('TarotCard');
-      const users = await testSupabaseTable('User');
+      const tarot = await testSupabaseTable('TarotCard', env);
+      const users = await testSupabaseTable('User', env);
       return json({ status: (tarot.ok && users.ok) ? 'ok' : 'failed', tarot, users });
     }
 
